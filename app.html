@@ -529,19 +529,22 @@ const WIRE = [["#80", 0.0135], ["#79", 0.0145], ["#78", 0.016], ["#77", 0.018], 
 const LETTER = [["A", 0.234], ["B", 0.238], ["C", 0.242], ["D", 0.246], ["E", 0.25], ["F", 0.257], ["G", 0.261], ["H", 0.266], ["I", 0.272], ["J", 0.277], ["K", 0.281], ["L", 0.29], ["M", 0.295], ["N", 0.302], ["O", 0.316], ["P", 0.323], ["Q", 0.332], ["R", 0.339], ["S", 0.348], ["T", 0.358], ["U", 0.368], ["V", 0.377], ["W", 0.386], ["X", 0.397], ["Y", 0.404], ["Z", 0.413]];
 function buildFrac() {
   const o = [];
-  for (let n = 1; n <= 64; n++) {
-    let a = n, b = 64;
-    while (a % 2 === 0 && b % 2 === 0) {
+  for (let n = 1; n <= 128; n++) {
+    const w = Math.floor(n / 64);
+    let a = n % 64, b = 64;
+    while (a > 0 && a % 2 === 0 && b % 2 === 0) {
       a /= 2;
       b /= 2;
     }
-    o.push([`${a}/${b}"`, n / 64]);
+    const lab = a === 0 ? `${w}"` : w > 0 ? `${w}-${a}/${b}"` : `${a}/${b}"`;
+    o.push([lab, n / 64]);
   }
   return o;
 }
 const FRAC = buildFrac();
 const ALL_INCH = [...WIRE.map(([n, d]) => ({ n, d, k: "wire" })), ...LETTER.map(([n, d]) => ({ n, d, k: "ltr" })), ...FRAC.map(([n, d]) => ({ n, d, k: "frac" }))];
 function nearestInchDrill(t) {
+  if (t > 2 + 1 / 64) return { n: "bore", d: t, k: "bore" };
   let best = ALL_INCH[0], bd = Math.abs(best.d - t);
   for (const e of ALL_INCH) {
     const df = Math.abs(e.d - t);
@@ -2445,9 +2448,9 @@ function InternalThreading({ units: units2 }) {
       pitchTxt = `${tpi} TPI`;
     }
     const rpm = Sv * 12 / (Math.PI * D), lead = pitchIn, ipm = rpm * lead;
-    const height = 0.6134 * pitchIn;
+    const height = 0.5413 * pitchIn;
     const pd = majorIn - 0.6495 * pitchIn;
-    const boreTo = majorIn - 2 * height;
+    const boreTo = majorIn - 1.0825 * pitchIn;
     const compound = height / Math.cos(29.5 * Math.PI / 180);
     let prev = 0;
     const sched = [];
@@ -2458,7 +2461,7 @@ function InternalThreading({ units: units2 }) {
     }
     return { rpm, ipm, lead, height, pd, boreTo, compound, sched, label, pitchTxt, majorIn };
   }, [std, sel, sfm, diaIn, passes, mat]);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Internal Threading", accent: S.violet, sub: "60\xB0 internal thread \xB7 bore to minor, cut outward" }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Seg, { value: std, onChange: setStd, accent: S.violet, options: [["unc", "UNC"], ["unf", "UNF"], ["metric", "Metric"]] })), /* @__PURE__ */ React.createElement(Grid, { min: 185 }, /* @__PURE__ */ React.createElement(Field, { label: `Thread (${std.toUpperCase()})` }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: i, onChange: (v) => setI(+v), options: list.map((r, k) => [k, r[0]]) })), /* @__PURE__ */ React.createElement(Field, { label: "Pitch" }, /* @__PURE__ */ React.createElement(ReadOnly, { accent: S.teal, value: out ? out.pitchTxt : sel[0] })), /* @__PURE__ */ React.createElement(Field, { label: "Bore \xD8", hint: units2 === "met" ? "mm \xB7 for RPM, auto = major \xD8" : "in \xB7 for RPM, auto = major \xD8" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: dia, onChange: setDia, step: units2 === "met" ? "1" : "0.0625" })), /* @__PURE__ */ React.createElement(Field, { label: "Material" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: mat, onChange: setMat, options: matOpts }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", color: MAT_PROPS[mat].lead ? S.amber : S.mut, marginTop: 6 } }, matPropsLine(mat))), /* @__PURE__ */ React.createElement(Field, { label: "Tool" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.violet, value: tool, onChange: setTool, options: [["hss", "HSS"], ["car", "Insert"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Surface Speed", hint: units2 === "met" ? "m/min \xB7 ~52% of turning" : "SFM \xB7 ~52% of turning" }, /* @__PURE__ */ React.createElement(SpeedIn, { accent: S.violet, sfm, setSfm, units: units2 })), /* @__PURE__ */ React.createElement(Field, { label: "Passes" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: passes, onChange: setPasses, options: [["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["10", "10"], ["12", "12"], ["14", "14"]] }))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 200 }, /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Bore To (Minor \xD8)", value: cL(out.boreTo), unit: uL, accent: S.violet, sub: "drill/bore here before threading \u2014 tool cuts outward from this wall" })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Grid, { min: 140 }, /* @__PURE__ */ React.createElement(Readout, { label: "Spindle Speed", value: Math.round(out.rpm).toLocaleString(), unit: "RPM", accent: S.violet }), /* @__PURE__ */ React.createElement(Readout, { label: "Lead / Feed", value: units2 === "met" ? (out.lead * 25.4).toFixed(3) : out.lead.toFixed(4), unit: units2 === "met" ? "mm/rev" : "in/rev", accent: S.teal, sub: units2 === "met" ? `${(out.ipm * 25.4).toFixed(0)} mm/min equiv.` : `${out.ipm.toFixed(2)} IPM equiv.` }), /* @__PURE__ */ React.createElement(Readout, { label: "Thread Height (radial)", value: cL(out.height), unit: uL, accent: S.amber, sub: "UN internal \xB7 0.6134\xD7p" }), /* @__PURE__ */ React.createElement(Readout, { label: "Compound @ 29.5\xB0", value: cL(out.compound), unit: uL, accent: S.orange, sub: "dial travel along compound" })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12 } }, /* @__PURE__ */ React.createElement(Grid, { min: 140 }, /* @__PURE__ */ React.createElement(Readout, { label: "Pitch \xD8", value: cL(out.pd), unit: uL, accent: S.blue }), /* @__PURE__ */ React.createElement(Readout, { label: "Major \xD8 (finished)", value: cL(out.majorIn), unit: uL, accent: S.mut2 })))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: F.disp, fontSize: "0.72rem", letterSpacing: "0.12em", textTransform: "uppercase", color: S.violet, marginBottom: 8 } }, "Infeed Schedule \u2014 constant chip area"), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Internal Threading", accent: S.violet, sub: "60\xB0 internal thread \xB7 bore to minor, cut outward" }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Seg, { value: std, onChange: setStd, accent: S.violet, options: [["unc", "UNC"], ["unf", "UNF"], ["metric", "Metric"]] })), /* @__PURE__ */ React.createElement(Grid, { min: 185 }, /* @__PURE__ */ React.createElement(Field, { label: `Thread (${std.toUpperCase()})` }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: i, onChange: (v) => setI(+v), options: list.map((r, k) => [k, r[0]]) })), /* @__PURE__ */ React.createElement(Field, { label: "Pitch" }, /* @__PURE__ */ React.createElement(ReadOnly, { accent: S.teal, value: out ? out.pitchTxt : sel[0] })), /* @__PURE__ */ React.createElement(Field, { label: "Bore \xD8", hint: units2 === "met" ? "mm \xB7 for RPM, auto = major \xD8" : "in \xB7 for RPM, auto = major \xD8" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: dia, onChange: setDia, step: units2 === "met" ? "1" : "0.0625" })), /* @__PURE__ */ React.createElement(Field, { label: "Material" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: mat, onChange: setMat, options: matOpts }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", color: MAT_PROPS[mat].lead ? S.amber : S.mut, marginTop: 6 } }, matPropsLine(mat))), /* @__PURE__ */ React.createElement(Field, { label: "Tool" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.violet, value: tool, onChange: setTool, options: [["hss", "HSS"], ["car", "Insert"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Surface Speed", hint: units2 === "met" ? "m/min \xB7 ~52% of turning" : "SFM \xB7 ~52% of turning" }, /* @__PURE__ */ React.createElement(SpeedIn, { accent: S.violet, sfm, setSfm, units: units2 })), /* @__PURE__ */ React.createElement(Field, { label: "Passes" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: passes, onChange: setPasses, options: [["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["10", "10"], ["12", "12"], ["14", "14"]] }))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 200 }, /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Bore To (Minor \xD8)", value: cL(out.boreTo), unit: uL, accent: S.violet, sub: "drill/bore here before threading \u2014 tool cuts outward from this wall" })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(Grid, { min: 140 }, /* @__PURE__ */ React.createElement(Readout, { label: "Spindle Speed", value: Math.round(out.rpm).toLocaleString(), unit: "RPM", accent: S.violet }), /* @__PURE__ */ React.createElement(Readout, { label: "Lead / Feed", value: units2 === "met" ? (out.lead * 25.4).toFixed(3) : out.lead.toFixed(4), unit: units2 === "met" ? "mm/rev" : "in/rev", accent: S.teal, sub: units2 === "met" ? `${(out.ipm * 25.4).toFixed(0)} mm/min equiv.` : `${out.ipm.toFixed(2)} IPM equiv.` }), /* @__PURE__ */ React.createElement(Readout, { label: "Thread Height (radial)", value: cL(out.height), unit: uL, accent: S.amber, sub: "UN internal \xB7 0.5413\xD7p" }), /* @__PURE__ */ React.createElement(Readout, { label: "Compound @ 29.5\xB0", value: cL(out.compound), unit: uL, accent: S.orange, sub: "dial travel along compound" })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12 } }, /* @__PURE__ */ React.createElement(Grid, { min: 140 }, /* @__PURE__ */ React.createElement(Readout, { label: "Pitch \xD8", value: cL(out.pd), unit: uL, accent: S.blue }), /* @__PURE__ */ React.createElement(Readout, { label: "Major \xD8 (finished)", value: cL(out.majorIn), unit: uL, accent: S.mut2 })))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: F.disp, fontSize: "0.72rem", letterSpacing: "0.12em", textTransform: "uppercase", color: S.violet, marginBottom: 8 } }, "Infeed Schedule \u2014 constant chip area"), /* @__PURE__ */ React.createElement(
     Table,
     {
       accent: S.violet,
@@ -2481,7 +2484,7 @@ function InternalThreading({ units: units2 }) {
         ["Plastic", "65\u2013120", "120\u2013200", "4\u20135"]
       ]
     }
-  ), /* @__PURE__ */ React.createElement(Note, null, "60\xB0 geometry (internal): bore-to (minor) \xD8 = D \u2212 1.2269p; pitch \xD8 = D \u2212 0.6495p; thread height = 0.6134p, cut outward from the bore wall as depth increases \u2014 D is the finished major \xD8. Compound travel = height \xF7 cos 29.5\xB0."), /* @__PURE__ */ React.createElement(Note, null, "Rigidity is the whole game here \u2014 a boring bar cantilevered into a hole flexes far more than an external holder ever will. Use the largest-diameter bar the bore allows, keep stickout to the minimum that reaches full depth, and if you get chatter, drop speed a step before changing anything else. Most indexable internal threading bars need roughly 3\u20134\xD7 the pitch in bore clearance to fit the insert and shank; smaller than that, a custom-ground HSS bar is often the only option."), /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "Blind hole: bore or drill a few thousandths past full thread depth at the bottom before threading \u2014 the tool needs somewhere to run out, since it can't run off the end the way an external tool does. Watch the compound feed dial closely and back out at the same mark every pass."))));
+  ), /* @__PURE__ */ React.createElement(Note, null, "60\xB0 geometry (internal): bore-to (minor) \xD8 = D \u2212 1.0825p, the basic minor and the smallest a 2B/6H nut may be (a bore any smaller makes a tap cut past a full thread); pitch \xD8 = D \u2212 0.6495p; thread height = 0.5413p, cut outward from the bore wall as depth increases \u2014 D is the finished major \xD8. Compound travel = height \xF7 cos 29.5\xB0. Tapping instead? Drill or bore to the same minor \xD8, or a little over for an easier 75% thread."), /* @__PURE__ */ React.createElement(Note, null, "Rigidity is the whole game here \u2014 a boring bar cantilevered into a hole flexes far more than an external holder ever will. Use the largest-diameter bar the bore allows, keep stickout to the minimum that reaches full depth, and if you get chatter, drop speed a step before changing anything else. Most indexable internal threading bars need roughly 3\u20134\xD7 the pitch in bore clearance to fit the insert and shank; smaller than that, a custom-ground HSS bar is often the only option."), /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "Blind hole: bore or drill a few thousandths past full thread depth at the bottom before threading \u2014 the tool needs somewhere to run out, since it can't run off the end the way an external tool does. Watch the compound feed dial closely and back out at the same mark every pass."))));
 }
 function ThreadingSection({ units: units2, nav }) {
   const [v, setV] = useState(nav && nav.sub || "ext");
@@ -2526,6 +2529,7 @@ function GaugeInUseSVG() {
 function ThreadToolGauge() {
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Collapse, { title: "Center / Fishtail Gauge \u2014 60\xB0 Threads", accent: S.amber }, /* @__PURE__ */ React.createElement(GaugeCenterSVG, null), /* @__PURE__ */ React.createElement(Note, null, "The center gauge is more than an angle template \u2014 on the lathe its straight edge is a ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "datum"), ". It does several jobs: grinding or checking the ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "60\xB0 tool point"), ", setting the tool ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "square to the axis"), ", identifying a thread's ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "pitch"), " on the graduated edges, and checking a finished 60\xB0 thread or that a shaft's center isn't damaged. The double-depth numbers stamped on most plates give tap-drill depths. (Whitworth versions read 55\xB0.)"), /* @__PURE__ */ React.createElement(GaugeInUseSVG, null), /* @__PURE__ */ React.createElement(Note, { tone: "good" }, /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "Setting the tool square:"), " turn the OD, lay the gauge's straight edge against it, and seat the tool point in the square-setting V \u2014 the notch cut perpendicular to that edge. Put a light behind the gauge and tool and adjust the toolpost until ", /* @__PURE__ */ React.createElement("em", null, "no light shows"), " through the gap between the tool's flanks and the V, then lock it. Because the V is symmetric about a line square to that edge, a tool that beds with no light is square to the axis. Set centre height separately. The same trick works ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "inside a bore"), " \u2014 seat the gauge's male 60\xB0 point against the wall to square an internal threading tool.")), /* @__PURE__ */ React.createElement(Collapse, { title: "Acme Tool Gauge \u2014 29\xB0", accent: S.amber }, /* @__PURE__ */ React.createElement(GaugeAcmeSVG, null), /* @__PURE__ */ React.createElement(Note, null, "The Acme gauge works the same way but for 29\xB0 threads, with one extra job. The big ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "29\xB0 V"), " sets and checks the ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "flank angle"), " (14.5\xB0 per side), and the row of ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "graduated notches along the edges \u2014 one per TPI \u2014 gauges the flat width you grind on the tool point"), ', i.e. the thread root. "Numbers equal threads per inch": find your TPI and grind the tip until it just fills that notch. The plate even states its rule \u2014 ', /* @__PURE__ */ React.createElement("em", null, "depth of thread is half the pitch + .010"), "."), /* @__PURE__ */ React.createElement(Note, { tone: "good" }, /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "Use it:"), " grind the two flanks to the 29\xB0 V, then grind the tip flat down until it slips into the width notch for your TPI \u2014 the tip width matters as much as the angle. Square the tool to the work in the 29\xB0 V exactly as with the center gauge: edge on the OD, point in the V, sight for light. Too wide a tip leaves a weak, sloppy root; too narrow and the mating thread binds.")));
 }
+const acmeClr = (p) => p < 0.1 - 1e-9 ? 5e-3 : 0.01;
 const ACME_GP = [
   ["1/4-16", 16, 0.25],
   ["5/16-14", 14, 0.3125],
@@ -2599,8 +2603,8 @@ function AcmeThreading({ units: units2 }) {
     const D = diaIn(), Sv = parseFloat(sfm), st = parseInt(starts);
     if ([D, Sv, st].some((v) => isNaN(v) || v <= 0)) return null;
     const p = 1 / tpi, aH = 14.5 * Math.PI / 180;
-    const depth = 0.5 * p + 0.01;
-    const tip = 0.3707 * p - 52e-4;
+    const depth = 0.5 * p + acmeClr(p);
+    const tip = 0.3707 * p - 0.5173 * acmeClr(p);
     const crest = 0.3707 * p;
     const pd = D - 0.5 * p;
     const minor = D - 2 * depth;
@@ -2613,37 +2617,37 @@ function AcmeThreading({ units: units2 }) {
     const boreInt = D - p;
     return { p, depth, tip, crest, pd, minor, lead, helix, compound, rpm, bestWire, overWires, boreInt, tpi, st };
   }, [sel, diaIn, sfm, starts]);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Acme Threading \u2014 Single-Point", accent: S.amber, sub: "29\xB0 trapezoidal form \xB7 ground HSS tool" }, /* @__PURE__ */ React.createElement(AcmeFormSVG, null), /* @__PURE__ */ React.createElement(Grid, { min: 185 }, /* @__PURE__ */ React.createElement(Field, { label: "Acme size (GP)" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.amber, value: sz, onChange: (v) => setSz(+v), options: ACME_GP.map((r, k) => [k, r[0]]) })), /* @__PURE__ */ React.createElement(Field, { label: "Pitch" }, /* @__PURE__ */ React.createElement(ReadOnly, { accent: S.teal, value: out ? `${out.tpi} TPI \xB7 ${cL(out.p)} ${uL}` : `${sel[1]} TPI` })), /* @__PURE__ */ React.createElement(Field, { label: "Workpiece \xD8", hint: units2 === "met" ? "mm \xB7 OD being cut" : "in \xB7 OD being cut" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.amber, value: dia, onChange: setDia, step: units2 === "met" ? "0.5" : "0.0625" })), /* @__PURE__ */ React.createElement(Field, { label: "Starts", hint: "1 = single-start" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.amber, value: starts, onChange: setStarts, options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Material" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.amber, value: mat, onChange: setMat, options: matOpts }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", color: MAT_PROPS[mat].lead ? S.amber : S.mut, marginTop: 6 } }, matPropsLine(mat))), /* @__PURE__ */ React.createElement(Field, { label: "Tool" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.amber, value: tool, onChange: setTool, options: [["hss", "HSS"], ["car", "Insert"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Surface Speed", hint: units2 === "met" ? "m/min \xB7 run slow" : "SFM \xB7 run slow" }, /* @__PURE__ */ React.createElement(SpeedIn, { accent: S.amber, sfm, setSfm, units: units2 }))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 140 }, /* @__PURE__ */ React.createElement(Readout, { label: "Tool-Point Flat", value: cL(out.tip), unit: uL, accent: S.amber, sub: "grind to this \xB7 0.3707p \u2212 0.0052" }), /* @__PURE__ */ React.createElement(Readout, { label: "Thread Depth (radial)", value: cL(out.depth), unit: uL, accent: S.orange, sub: "0.5p + 0.010 clearance" }), /* @__PURE__ */ React.createElement(Readout, { label: "Compound @ 14.5\xB0", value: cL(out.compound), unit: uL, accent: S.green, sub: "travel if flank-feeding" }), /* @__PURE__ */ React.createElement(Readout, { label: "Spindle Speed", value: Math.round(out.rpm).toLocaleString(), unit: "RPM", accent: S.blue, sub: `${Math.round(parseFloat(sfm))} ${units2 === "met" ? "m/min" : "SFM"}` })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12 } }, /* @__PURE__ */ React.createElement(Grid, { min: 130 }, /* @__PURE__ */ React.createElement(Readout, { label: "Pitch \xD8", value: cL(out.pd), unit: uL, accent: S.blue }), /* @__PURE__ */ React.createElement(Readout, { label: "Minor \xD8 (ext.)", value: cL(out.minor), unit: uL, accent: S.violet }), /* @__PURE__ */ React.createElement(Readout, { label: "Crest Flat", value: cL(out.crest), unit: uL, accent: S.mut2, sub: "0.3707p" }), /* @__PURE__ */ React.createElement(Readout, { label: "Lead", value: cL(out.lead), unit: uL, accent: S.teal, sub: `${out.st}-start \xB7 helix ${out.helix.toFixed(2)}\xB0` }))), /* @__PURE__ */ React.createElement(Note, { tone: out.helix > 5 ? "warn" : "info" }, out.helix > 5 ? `Helix is ${out.helix.toFixed(1)}\xB0 \u2014 grind extra clearance on the leading flank, more than the helix angle, or the trailing edge will rub. ` : `Leading-flank clearance must exceed the ${out.helix.toFixed(1)}\xB0 helix or the tool rubs. `, "Acme is a deep, wide cut: rough the groove out first with a narrower tool, then finish both flanks with the form tool. Take small, decreasing depths and one or two spring passes; flood with sulfurized oil in steel and run slow."))), /* @__PURE__ */ React.createElement(Collapse, { title: "Grinding the Acme Tool (HSS)", accent: S.amber }, /* @__PURE__ */ React.createElement(Note, null, "Start with a square HSS blank. Grind the two side flanks to ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "14.5\xB0 each side of centre"), " (29\xB0 included), checking against an Acme tool gauge, then grind a ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "flat on the tip"), " to the tool-point width \u2014 that flat forms the thread root. Keep the top ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "flat, 0\xB0 rake"), ", so the ground 29\xB0 appears true in the cut; top rake opens the effective angle. Add about ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "10\xB0 front relief"), " below the tip and ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "5\xB0 side relief"), " on each flank \u2014 with extra on the leading flank to clear the helix. Hone the edges, set the tool dead on centre height, and square it to the axis with the same gauge."), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Acme Threading \u2014 Single-Point", accent: S.amber, sub: "29\xB0 trapezoidal form \xB7 ground HSS tool" }, /* @__PURE__ */ React.createElement(AcmeFormSVG, null), /* @__PURE__ */ React.createElement(Grid, { min: 185 }, /* @__PURE__ */ React.createElement(Field, { label: "Acme size (GP)" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.amber, value: sz, onChange: (v) => setSz(+v), options: ACME_GP.map((r, k) => [k, r[0]]) })), /* @__PURE__ */ React.createElement(Field, { label: "Pitch" }, /* @__PURE__ */ React.createElement(ReadOnly, { accent: S.teal, value: out ? `${out.tpi} TPI \xB7 ${cL(out.p)} ${uL}` : `${sel[1]} TPI` })), /* @__PURE__ */ React.createElement(Field, { label: "Workpiece \xD8", hint: units2 === "met" ? "mm \xB7 OD being cut" : "in \xB7 OD being cut" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.amber, value: dia, onChange: setDia, step: units2 === "met" ? "0.5" : "0.0625" })), /* @__PURE__ */ React.createElement(Field, { label: "Starts", hint: "1 = single-start" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.amber, value: starts, onChange: setStarts, options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Material" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.amber, value: mat, onChange: setMat, options: matOpts }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", color: MAT_PROPS[mat].lead ? S.amber : S.mut, marginTop: 6 } }, matPropsLine(mat))), /* @__PURE__ */ React.createElement(Field, { label: "Tool" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.amber, value: tool, onChange: setTool, options: [["hss", "HSS"], ["car", "Insert"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Surface Speed", hint: units2 === "met" ? "m/min \xB7 run slow" : "SFM \xB7 run slow" }, /* @__PURE__ */ React.createElement(SpeedIn, { accent: S.amber, sfm, setSfm, units: units2 }))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 140 }, /* @__PURE__ */ React.createElement(Readout, { label: "Tool-Point Flat", value: cL(out.tip), unit: uL, accent: S.amber, sub: out.p < 0.1 - 1e-9 ? "grind to this \xB7 0.3707p \u2212 0.0026" : "grind to this \xB7 0.3707p \u2212 0.0052" }), /* @__PURE__ */ React.createElement(Readout, { label: "Thread Depth (radial)", value: cL(out.depth), unit: uL, accent: S.orange, sub: out.p < 0.1 - 1e-9 ? "0.5p + 0.005 clearance (finer than 10 TPI)" : "0.5p + 0.010 clearance" }), /* @__PURE__ */ React.createElement(Readout, { label: "Compound @ 14.5\xB0", value: cL(out.compound), unit: uL, accent: S.green, sub: "travel if flank-feeding" }), /* @__PURE__ */ React.createElement(Readout, { label: "Spindle Speed", value: Math.round(out.rpm).toLocaleString(), unit: "RPM", accent: S.blue, sub: `${Math.round(parseFloat(sfm))} ${units2 === "met" ? "m/min" : "SFM"}` })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12 } }, /* @__PURE__ */ React.createElement(Grid, { min: 130 }, /* @__PURE__ */ React.createElement(Readout, { label: "Pitch \xD8", value: cL(out.pd), unit: uL, accent: S.blue }), /* @__PURE__ */ React.createElement(Readout, { label: "Minor \xD8 (ext.)", value: cL(out.minor), unit: uL, accent: S.violet }), /* @__PURE__ */ React.createElement(Readout, { label: "Crest Flat", value: cL(out.crest), unit: uL, accent: S.mut2, sub: "0.3707p" }), /* @__PURE__ */ React.createElement(Readout, { label: "Lead", value: cL(out.lead), unit: uL, accent: S.teal, sub: `${out.st}-start \xB7 helix ${out.helix.toFixed(2)}\xB0` }))), /* @__PURE__ */ React.createElement(Note, { tone: out.helix > 5 ? "warn" : "info" }, out.helix > 5 ? `Helix is ${out.helix.toFixed(1)}\xB0 \u2014 grind extra clearance on the leading flank, more than the helix angle, or the trailing edge will rub. ` : `Leading-flank clearance must exceed the ${out.helix.toFixed(1)}\xB0 helix or the tool rubs. `, "Acme is a deep, wide cut: rough the groove out first with a narrower tool, then finish both flanks with the form tool. Take small, decreasing depths and one or two spring passes; flood with sulfurized oil in steel and run slow."))), /* @__PURE__ */ React.createElement(Collapse, { title: "Grinding the Acme Tool (HSS)", accent: S.amber }, /* @__PURE__ */ React.createElement(Note, null, "Start with a square HSS blank. Grind the two side flanks to ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "14.5\xB0 each side of centre"), " (29\xB0 included), checking against an Acme tool gauge, then grind a ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "flat on the tip"), " to the tool-point width \u2014 that flat forms the thread root. Keep the top ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "flat, 0\xB0 rake"), ", so the ground 29\xB0 appears true in the cut; top rake opens the effective angle. Add about ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "10\xB0 front relief"), " below the tip and ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "5\xB0 side relief"), " on each flank \u2014 with extra on the leading flank to clear the helix. Hone the edges, set the tool dead on centre height, and square it to the axis with the same gauge."), /* @__PURE__ */ React.createElement(
     Table,
     {
       accent: S.amber,
       cols: ["TPI", `Pitch ${uL}`, `Depth ${uL}`, `Tool-tip flat ${uL}`],
       rows: ACME_GP.filter((r, k, a) => a.findIndex((x) => x[1] === r[1]) === k).sort((a, b) => b[1] - a[1]).map((r) => {
         const p = 1 / r[1];
-        return [r[1], cL(p), cL(0.5 * p + 0.01), cL(0.3707 * p - 52e-4)];
+        return [r[1], cL(p), cL(0.5 * p + acmeClr(p)), cL(0.3707 * p - 0.5173 * acmeClr(p))];
       })
     }
   )), out && /* @__PURE__ */ React.createElement(Collapse, { title: "Three-Wire Measurement (29\xB0 Acme)", accent: S.teal }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Best Wire \xD8", value: cL(out.bestWire), unit: uL, accent: S.teal, sub: "0.4872 \xD7 pitch" }), /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Measurement Over Wires", value: cL(out.overWires), unit: uL, accent: S.green, sub: `at pitch \xD8 ${cL(out.pd)} ${uL}` })), /* @__PURE__ */ React.createElement(Note, null, "Lay three wires of the best size in the thread and mic across them; reaching M confirms the pitch diameter. For the 29\xB0 form, M = pitch \xD8 + 4.9939 \xD7 wire \u2212 1.9321 \xD7 pitch \u2014 the constants differ from the 60\xB0 thread because the flanks are far shallower. The best wire contacts near the pitch line and is least sensitive to wire-size error.")), /* @__PURE__ */ React.createElement(Collapse, { title: "Multi-Start & Leadscrews", accent: S.green }, /* @__PURE__ */ React.createElement(Note, null, "Lead = starts \xD7 pitch, so a 2-start thread advances twice per turn for the same tooth pitch \u2014 which is why leadscrews are often multi-start: fast travel while keeping a fine, strong tooth. The form (29\xB0, depth, tip width) is set by the ", /* @__PURE__ */ React.createElement("em", null, "pitch"), ", not the lead, so the same ground tool cuts every start. Cut one start to full depth, then index for the next: rotate the spindle 360\xB0/starts relative to the leadscrew (a dividing setup, an indexing plate, or pick-off change gears), or shift the tool exactly one pitch along Z with the compound while keeping the same thread-dial pickup. The Z-shift method is the most foolproof on a small lathe. Mind the larger helix \u2014 give the leading flank still more clearance.")), out && /* @__PURE__ */ React.createElement(Collapse, { title: "Internal Acme", accent: S.orange }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Bore Before Threading", value: cL(out.boreInt), unit: uL, accent: S.orange, sub: "\u2248 major \u2212 pitch (internal minor)" }), /* @__PURE__ */ React.createElement(Readout, { label: "Thread Depth (radial)", value: cL(out.depth), unit: uL, accent: S.amber, sub: "cut outward to this" })), /* @__PURE__ */ React.createElement(Note, null, "Bore the hole to the internal minor (about major \u2212 pitch), then single-point the groove ", /* @__PURE__ */ React.createElement("em", null, "outward"), " with an internal Acme tool \u2014 the same 29\xB0 form on a boring bar, with extra side and front clearance for the bore radius. The internal thread is the looser half of the pair, so it carries the general-purpose clearance. Expect deflection: take lighter cuts than on the OD, keep the bar short, and clear chips often. For small or repeat work an Acme tap, or single-point-then-tap, is quicker than full single-pointing.")), /* @__PURE__ */ React.createElement(Collapse, { title: "Metric Trapezoidal (Tr) \u2014 the metric cousin", accent: S.violet }, /* @__PURE__ */ React.createElement(Note, null, "ISO metric trapezoidal (Tr \u2014 DIN 103 / ISO 2904) is the metric counterpart to Acme but with a ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "30\xB0 included angle, not 29\xB0"), ", so the forms are ", /* @__PURE__ */ React.createElement("em", null, "not"), " interchangeable \u2014 an Acme tool will not cut a correct Tr thread, or the reverse. Designation is Tr[major]\xD7[pitch] in mm, e.g. Tr20\xD74. Many import lathes and replacement leadscrews are Tr."), /* @__PURE__ */ React.createElement(
     Table,
     {
       accent: S.violet,
-      cols: ["Designation", "Major mm", "Pitch mm", "Depth* mm", "Tip flat mm"],
+      cols: ["Designation", "Major mm", "Pitch mm", "Depth* mm", "Tool tip flat mm"],
       rows: TR_COMMON.map((r) => {
-        const p = r[2], ac = p <= 5 ? 0.25 : p <= 12 ? 0.5 : 1;
-        return [r[0], r[1], p, (0.5 * p + ac).toFixed(2), (0.366 * p).toFixed(2)];
+        const p = r[2], ac = p <= 1.5 ? 0.15 : p <= 5 ? 0.25 : p <= 12 ? 0.5 : 1;
+        return [r[0], r[1], p, (0.5 * p + ac).toFixed(2), (0.366 * p - 0.536 * ac).toFixed(2)];
       })
     }
-  ), /* @__PURE__ */ React.createElement(Note, null, "*External thread depth including the standard ISO clearance ac (\u22480.25 mm for p \u2264 5, 0.5 mm for p 6\u201312). Tr tooth tip \u2248 0.366 \xD7 pitch.")), /* @__PURE__ */ React.createElement(Collapse, { title: "Standard GP Acme Sizes", accent: S.amber }, /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(Note, null, "*External thread depth including the ISO 2904 clearance ac (0.15 mm for p 1.5, 0.25 mm for p 2\u20135, 0.5 mm for p 6\u201312, 1 mm for p 14 and up). The thread crest flat is 0.366 \xD7 pitch; the tool tip is narrower by 0.536 \xD7 ac so it reaches the deeper clearance root.")), /* @__PURE__ */ React.createElement(Collapse, { title: "Standard GP Acme Sizes", accent: S.amber }, /* @__PURE__ */ React.createElement(
     Table,
     {
       accent: S.amber,
       cols: ["Size", "TPI", `Major ${uL}`, `Pitch ${uL}`, `Depth ${uL}`, `Tip flat ${uL}`],
       rows: ACME_GP.map((r) => {
         const p = 1 / r[1];
-        return [r[0], r[1], cL(r[2]), cL(p), cL(0.5 * p + 0.01), cL(0.3707 * p - 52e-4)];
+        return [r[0], r[1], cL(r[2]), cL(p), cL(0.5 * p + acmeClr(p)), cL(0.3707 * p - 0.5173 * acmeClr(p))];
       })
     }
-  ), /* @__PURE__ */ React.createElement(Note, null, "ASME B1.5 General Purpose Acme. Depth and tip-flat depend only on pitch, so one ground tool cuts every diameter of a given TPI. Stub Acme (B1.8) uses a shallower 0.3p tooth where space or strength dictates.")));
+  ), /* @__PURE__ */ React.createElement(Note, null, "ASME B1.5 General Purpose Acme. Clearance is 0.010\u2033 on depth for 10 TPI and coarser, 0.005\u2033 for finer pitches. Depth and tip-flat depend only on pitch, so one ground tool cuts every diameter of a given TPI. Stub Acme (B1.8) uses a shallower 0.3p tooth where space or strength dictates.")));
 }
 function Boring({ units: units2 }) {
   const [mat, setMat] = useState("lowc");
@@ -3624,7 +3628,7 @@ const INSERTS = [
     relief: "Negative 0\xB0",
     yours: false,
     iso: "DNMG 110404 / 110408",
-    ansi: "DNMG 431 / 432",
+    ansi: "DNMG 331 / 332",
     radii: "0.4 / 0.8 mm",
     use: ["Steel", "Profiling", "Stainless", "Finishing"],
     hl: S.violet,
@@ -3651,9 +3655,9 @@ const INSERTS = [
     edges: 2,
     relief: "Positive 7\xB0",
     yours: false,
-    iso: "CCMT 060202 / 060204",
+    iso: "CCMT 060204 / 060208",
     ansi: "CCMT 21.51 / 21.52",
-    radii: "0.2 / 0.4 mm",
+    radii: "0.4 / 0.8 mm",
     use: ["Aluminum", "Stainless", "Finishing"],
     hl: S.green,
     note: "Positive, single-sided \u2014 low cutting forces. Finishing non-ferrous, stainless, plastics."
@@ -3665,9 +3669,9 @@ const INSERTS = [
     edges: 3,
     relief: "Positive 7\xB0",
     yours: false,
-    iso: "TCMT 060202 / 060204",
+    iso: "TCMT 110204 / 110208",
     ansi: "TCMT 21.51 / 21.52",
-    radii: "0.2 / 0.4 mm",
+    radii: "0.4 / 0.8 mm",
     use: ["Aluminum", "Finishing", "Boring"],
     hl: S.green,
     note: "Positive triangle \u2014 light forces, common in boring bars and on low-HP lathes."
@@ -4786,7 +4790,7 @@ function Reference({ nav }) {
           [/* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(Sw, { c: RED }), "271 / 272"), "Red", "High", "Permanent studs & bolts; needs heat (~250 \xB0C) to remove. 272 is high-temp."],
           [/* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(Sw, { c: GREEN }), "290"), "Green", "Med-High", "Wicking grade \u2014 penetrates already-assembled threads and set screws by capillary action."],
           [/* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(Sw, { c: GREEN }), "638 / 609"), "Green", "High", "Retaining compound \u2014 bonds slip-fit shafts, bearings, gears into bores (not threads)."],
-          [/* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(Sw, { c: "#ffd166" }), "545 / 565"), "Brown/White", "Sealant", "Hydraulic & pneumatic thread sealant; instant low-pressure seal, lubricates assembly."]
+          [/* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(Sw, { c: PURPLE }), "545 / 565"), "Purple / White", "Sealant", "Hydraulic & pneumatic thread sealant; instant low-pressure seal, lubricates assembly."]
         ]
       }
     ), /* @__PURE__ */ React.createElement(Note, null, "Anaerobics cure in the absence of air between metal parts. Inactive metals (stainless, aluminum, plating) cure slowly \u2014 use a primer/activator. Clean and degrease threads first; oil cuts strength (except the oil-tolerant grades). A drop or two on the engaged threads is plenty."), /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "For your work: blue (242/243) is the safe everyday choice on fixtures and mount hardware you'll service. Reserve red for truly permanent joints \u2014 backing it out later means heating the part, which isn't always an option near a finished or coated surface."));
@@ -4810,9 +4814,9 @@ function Reference({ nav }) {
       accent: S.blue,
       cols: ["Size", "TPI", "Tap Drill", "Common Use"],
       rows: [
-        ["1/8\u2033 \xD7 40", "40", "2.55 mm (#42)", "Small fittings, glands"],
+        ["1/8\u2033 \xD7 40", "40", "2.55 mm (#39)", "Small fittings, glands"],
         ["3/16\u2033 \xD7 40", "40", "4.0 mm (#21)", "Unions, bushes"],
-        ["1/4\u2033 \xD7 40", "40", "5.5 mm", "Most common ME fitting"],
+        ["1/4\u2033 \xD7 40", "40", "5.7 mm", "Most common ME fitting"],
         ["1/4\u2033 \xD7 32", "32", "5.4 mm", "Heavier 1/4\u2033 fittings"],
         ["5/16\u2033 \xD7 32", "32", "7.0 mm", "Larger glands"],
         ["3/8\u2033 \xD7 32", "32", "8.6 mm", "Boiler bushes, unions"]
@@ -4838,11 +4842,13 @@ function Reference({ nav }) {
       accent: S.amber,
       cols: ["Filler", "% Ag", "Flow Point", "Notes"],
       rows: [
-        ['"Easy-flo" / 55%', "55", "~630 \xB0C", "Lowest-melt, free-flowing; general silver brazing. Cadmium-free."],
-        ["Easy", "~55", "~650 \xB0C", "First/lowest step in step-brazing."],
-        ["Medium", "~40", "~700 \xB0C", "Second step; general-purpose."],
-        ["Hard", "~38", "~750 \xB0C", "First/highest joint in a multi-step assembly."],
-        ["Sil-Fos (silver-copper-phos)", "15", "~700 \xB0C", "Self-fluxing on copper-to-copper only \u2014 no flux needed. Brittle on steel."],
+        ["Silver-flo 55 / BAg-7 (56%)", "55\u201356", "~660 \xB0C", "Melts 620\u2013660 \xB0C. Free-flowing general silver brazing, cadmium-free \u2014 the usual model-engineering rod. Last (lowest) step."],
+        ["Silver-flo 40", "40", "~710 \xB0C", "Melts 650\u2013710 \xB0C. Cheaper, slightly less fluid; a middle step."],
+        ["Silver-flo 24", "24", "~800 \xB0C", "Melts 740\u2013800 \xB0C. First (highest) joint when step-brazing."],
+        ["Jeweller's Hard", "75", "~790 \xB0C", "Sterling-colour grade; first joint. Flow points vary by maker by up to ~50 \xB0C."],
+        ["Jeweller's Medium", "70", "~740 \xB0C", "Second step."],
+        ["Jeweller's Easy", "65", "~720 \xB0C", "Last step; Extra-easy (56%) flows ~650\u2013700 \xB0C."],
+        ["Sil-Fos 15 (silver-copper-phos)", "15", "~800 \xB0C", "Melts 645\u2013800 \xB0C. Self-fluxing on copper-to-copper only \u2014 no flux needed. Brittle on steel."],
         ["Soft solder (60/40 Sn/Pb)", "\u2014", "~190 \xB0C", "For reference: low strength, electrical & sheet work, not structural."]
       ]
     }
@@ -5086,6 +5092,7 @@ const DH_PLATES = {
   "Cincinnati (high)": [24, 25, 28, 30, 34, 37, 38, 39, 41, 42, 43]
 };
 const OT_PLATE = [24, 30, 36, 40, 48, 60, 72, 96];
+const GEAR_INDEX = [20, 24, 25, 28, 30, 32, 35, 36, 40, 42, 44, 45, 46, 48, 50, 52, 54, 56, 60, 64, 65, 70, 72, 75, 80, 84, 90, 96, 100, 110, 120, 127];
 function ShopMath({ units: units2, nav }) {
   const [calc, setCalc] = useState(nav && nav.sub || "bolt");
   useNavSub(nav, setCalc);
@@ -5307,7 +5314,7 @@ function DividingHead() {
     const whole = Math.floor(turnsExact);
     const frac = turnsExact - whole;
     const wholeOnly = frac < 1e-9;
-    const plates = mode === "ot" ? { "Holtzapffel": [96, 112, 120, 144, 180, 192, 360], "Generic ornamental": OT_PLATE } : DH_PLATES;
+    const plates = mode === "ot" ? { "Holtzapffel": [96, 112, 120, 144, 180, 192, 360], "Generic ornamental": OT_PLATE } : mode === "gear" ? { "Change gear": GEAR_INDEX } : DH_PLATES;
     const sols = [];
     if (!wholeOnly) {
       for (const [plate, holes] of Object.entries(plates)) {
@@ -5331,7 +5338,7 @@ function DividingHead() {
     }
     return { turnsExact, whole, frac, sols: uniq, wholeOnly };
   }, [ratio, div, mode]);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Dividing Head", accent: S.violet, sub: "indexing turns & hole counts" }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Field, { label: "Worm Ratio", hint: ":1" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: ratio, onChange: setRatio, options: [["40", "40:1 (typical)"], ["60", "60:1"], ["90", "90:1"], ["5", "5:1 (rotary)"], ["72", "72:1"], ["100", "100:1"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Divisions Needed" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: div, onChange: setDiv, step: "1", min: "1" })), /* @__PURE__ */ React.createElement(Field, { label: "Plate Set" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.violet, value: mode, onChange: setMode, size: "sm", options: [["std", "B&S / Cincinnati"], ["ot", "Ornamental"]] }))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Dividing Head", accent: S.violet, sub: "indexing turns & hole counts" }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Field, { label: "Worm Ratio", hint: ":1" }, /* @__PURE__ */ React.createElement(Sel, { accent: S.violet, value: ratio, onChange: setRatio, options: [["40", "40:1 (typical)"], ["60", "60:1"], ["90", "90:1"], ["5", "5:1 (rotary)"], ["72", "72:1"], ["100", "100:1"], ["1", "1:1 (direct)"]] })), /* @__PURE__ */ React.createElement(Field, { label: "Divisions Needed" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: div, onChange: setDiv, step: "1", min: "1" })), /* @__PURE__ */ React.createElement(Field, { label: "Plate Set" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.violet, value: mode, onChange: setMode, size: "sm", options: [["std", "B&S / Cincinnati"], ["ot", "Ornamental"], ["gear", "Change gear"]] }))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(
     Readout,
     {
       big: true,
@@ -5345,10 +5352,10 @@ function DividingHead() {
     Table,
     {
       accent: S.green,
-      cols: ["Plate", "Hole Circle", "Holes to Advance"],
-      rows: out.sols.map((s) => [s.plate, `${s.circle}-hole`, out.whole > 0 ? `${out.whole} turns + ${s.holes}` : `${s.holes} holes`])
+      cols: mode === "gear" ? ["Set", "Gear", "Teeth to Advance"] : ["Plate", "Hole Circle", "Holes to Advance"],
+      rows: out.sols.map((s) => [s.plate, mode === "gear" ? `${s.circle}T` : `${s.circle}-hole`, out.whole > 0 ? `${out.whole} turn${out.whole === 1 ? "" : "s"} + ${s.holes}` : `${s.holes} ${mode === "gear" ? (s.holes === 1 ? "tooth" : "teeth") : (s.holes === 1 ? "hole" : "holes")}`])
     }
-  )) : /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "No exact hole count on the standard plates for ", div, " divisions at ", ratio, ":1. ", div, " may need differential indexing or a special plate. Try a ratio/division pair whose fraction reduces to a denominator your plates carry.")), /* @__PURE__ */ React.createElement(Note, null, "Simple indexing: crank turns = ratio \xF7 divisions. The fractional part is set on a hole circle whose count is a multiple of the fraction's denominator (e.g. 40:1, 24 divisions \u2192 1", /* @__PURE__ */ React.createElement("sup", null, "2"), "\u2044", /* @__PURE__ */ React.createElement("sub", null, "3"), " turns \u2192 12 holes on an 18-circle). A 40:1 head is the classic Brown & Sharpe standard; the Ornamental set includes the traditional Holtzapffel division-plate rows (96 \xB7 112 \xB7 120 \xB7 144 \xB7 180 \xB7 192 \xB7 360)."))));
+  )) : /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "No exact hole count on the standard plates for ", div, " divisions at ", ratio, ":1. ", div, " may need differential indexing or a special plate. Try a ratio/division pair whose fraction reduces to a denominator your plates carry.")), ratio === "1" && /* @__PURE__ */ React.createElement(Note, { tone: "info" }, "Direct indexing: the plate or gear sits on the work spindle itself, so each division is circle \xF7 divisions. On a lathe a change gear on the spindle or on a mandrel, with a pin or detent dropped between the teeth, makes a cheap index plate \u2014 a 100T gear gives 25 divisions every 4 teeth, or 50 every 2. Choose Change gear above to search common tooth counts."), /* @__PURE__ */ React.createElement(Note, null, "Simple indexing: crank turns = ratio \xF7 divisions. The fractional part is set on a hole circle whose count is a multiple of the fraction's denominator (e.g. 40:1, 24 divisions \u2192 1", /* @__PURE__ */ React.createElement("sup", null, "2"), "\u2044", /* @__PURE__ */ React.createElement("sub", null, "3"), " turns \u2192 12 holes on an 18-circle). A 40:1 head is the classic Brown & Sharpe standard; the Ornamental set includes the traditional Holtzapffel division-plate rows (96 \xB7 112 \xB7 120 \xB7 144 \xB7 180 \xB7 192 \xB7 360)."))));
 }
 function GearCalc({ units: units2 }) {
   const [driveT, setDriveT] = useState("20");
@@ -5676,12 +5683,12 @@ function ScrewcutCalc({ units: units2 }) {
 }
 function KnurlCalc({ units: units2 }) {
   const [dia, setDia, diaIn] = useConvField(0.5, units2, { impDec: 4 });
-  const [pType, setPType] = useState("tpi");
+  const [pType, setPType] = useState("dp");
   const [pVal, setPVal] = useState("96");
   const out = useMemo(() => {
     const D = diaIn(), pv = parseFloat(pVal);
     if (isNaN(D) || D <= 0 || isNaN(pv) || pv <= 0) return null;
-    const pIn = pType === "tpi" ? 1 / pv : pv / 25.4;
+    const pIn = pType === "dp" ? Math.PI / pv : pType === "tpi" ? 1 / pv : pv / 25.4;
     const N = Math.max(1, Math.round(Math.PI * D / pIn));
     const Dideal = N * pIn / Math.PI;
     return { N, Dideal, adjust: D - Dideal };
@@ -5689,7 +5696,7 @@ function KnurlCalc({ units: units2 }) {
   const u2 = units2 === "met" ? "mm" : "in";
   const dec = units2 === "met" ? 3 : 4;
   const disp = (v) => units2 === "met" ? v * 25.4 : v;
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Knurling Diameter", accent: S.violet, sub: "blank \xD8 so the pattern tracks cleanly" }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Field, { label: "Target \xD8", hint: u2 }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: dia, onChange: setDia, step: units2 === "met" ? "1" : "0.0625" })), /* @__PURE__ */ React.createElement(Field, { label: "Knurl Pitch" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.violet, size: "sm", value: pType, onChange: setPType, options: [["tpi", "TPI"], ["mm", "mm pitch"]] }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: pVal, onChange: setPVal, step: pType === "tpi" ? "1" : "0.1" })))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Tracking \xD8", value: disp(out.Dideal).toFixed(dec), unit: u2, accent: S.violet, sub: "turn the blank to this" }), /* @__PURE__ */ React.createElement(Readout, { label: "Teeth Around", value: out.N, accent: S.blue, sub: "whole teeth in the circumference" }), /* @__PURE__ */ React.createElement(Readout, { label: out.adjust >= 0 ? "Reduce From Target" : "Increase From Target", value: Math.abs(disp(out.adjust)).toFixed(dec), unit: u2, accent: S.amber, sub: `vs the ${disp(diaIn()).toFixed(dec)} ${u2} target` })), /* @__PURE__ */ React.createElement(Note, null, "For the pattern to track, the circumference must be a whole number of knurl teeth \u2014 so the blank \xD8 is set to (teeth \xD7 pitch) \xF7 \u03C0. Land within a couple of thou of a tracking \xD8 and the diamonds form cleanly on the first pass; miss it and the wheel cuts a second, half-overlapped track that looks doubled or mushy. The same rule covers diametral-pitch knurls. Start the wheel on a small chamfer, run slow with firm infeed and plenty of oil."))));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "Knurling Diameter", accent: S.violet, sub: "blank \xD8 so the pattern tracks cleanly" }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Field, { label: "Target \xD8", hint: u2 }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: dia, onChange: setDia, step: units2 === "met" ? "1" : "0.0625" })), /* @__PURE__ */ React.createElement(Field, { label: "Knurl Pitch" }, /* @__PURE__ */ React.createElement(Seg, { accent: S.violet, size: "sm", value: pType, onChange: setPType, options: [["dp", "DP"], ["tpi", "TPI"], ["mm", "mm pitch"]] }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.violet, value: pVal, onChange: setPVal, step: pType === "mm" ? "0.1" : "1" })))), out && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18 } }, /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Readout, { big: true, label: "Tracking \xD8", value: disp(out.Dideal).toFixed(dec), unit: u2, accent: S.violet, sub: "turn the blank to this" }), /* @__PURE__ */ React.createElement(Readout, { label: "Teeth Around", value: out.N, accent: S.blue, sub: pType === "dp" ? `whole teeth \xB7 DP ${pVal} \u2248 ${(1 / (Math.PI / (parseFloat(pVal) || 1))).toFixed(1)} TPI` : "whole teeth in the circumference" }), /* @__PURE__ */ React.createElement(Readout, { label: out.adjust >= 0 ? "Reduce From Target" : "Increase From Target", value: Math.abs(disp(out.adjust)).toFixed(dec), unit: u2, accent: S.amber, sub: `vs the ${disp(diaIn()).toFixed(dec)} ${u2} target` })), /* @__PURE__ */ React.createElement(Note, null, "For the pattern to track, the circumference must be a whole number of knurl teeth \u2014 so the blank \xD8 is set to (teeth \xD7 pitch) \xF7 \u03C0. Land within a couple of thou of a tracking \xD8 and the diamonds form cleanly on the first pass; miss it and the wheel cuts a second, half-overlapped track that looks doubled or mushy. Diametral-pitch knurls (64, 80, 96, 128, 160 DP \u2014 the number stamped on Dorian, Eagle and most quality wheels) are made for this: teeth = \xD8 \xD7 DP, so a 96 DP wheel tracks on any \xD8 that is a multiple of 1/96\u2033 (0.5\u2033 = 48 teeth). A TPI knurl is a circular pitch; check which your wheel is before trusting the answer. Start the wheel on a small chamfer, run slow with firm infeed and plenty of oil."))));
 }
 function SurfaceFinish({ units: units2 }) {
   const [mode, setMode] = useState("predict");
@@ -6428,8 +6435,8 @@ const THREAD_FAM = {
     k: 1.0654,
     note: "British cycle thread \u2014 60\xB0 with radiused crests and roots (depth 0.5327 \xD7 p), almost always 26 TPI. Vintage bicycle, motorcycle, and accessory fittings; the rounded form is why its tap drills run larger than a plain 60\xB0 thread of the same pitch."
   },
-  bsp: { name: "Pipe (BSPP/BSPT)", ang: 55, c: S.orange },
-  npt: { name: "Pipe (NPT/NPS)", ang: 60, c: S.orange },
+  bsp: { name: "Pipe (BSPP/BSPT)", ang: 55, c: S.orange, note: "Tap column is for parallel BSPP (G). Taper BSPT (Rc) needs a slightly smaller drill; check a BSPT tapping chart." },
+  npt: { name: "Pipe (NPT/NPS)", ang: 60, c: S.orange, note: "Tap column for NPT is the standard drill for tapping without a taper pipe reamer (Starrett chart): 1/8 11/32\u2033, 1/4 7/16\u2033, 3/8 37/64\u2033, 1/2 23/32\u2033, 3/4 59/64\u2033, 1 1-5/32\u2033. A taper thread can\u2019t use the straight-thread 75% rule." },
   ba: { name: "British Assoc. (BA)", ang: 47.5, c: S.green },
   thury: {
     name: "Thury (horological)",
@@ -6606,6 +6613,7 @@ function AngTag({ ang }) {
     padding: "2px 7px"
   } }, ang, "\xB0");
 }
+const NPT_TAP = { "1/8 NPT": 11 / 32, "1/4 NPT": 7 / 16, "3/8 NPT": 37 / 64, "1/2 NPT": 23 / 32, "3/4 NPT": 59 / 64, '1" NPT': 1 + 5 / 32 };
 function FamBlock({ famKey, query }) {
   const fam = THREAD_FAM[famKey];
   let list = THREADS.filter((t) => t.fam === famKey);
@@ -6621,7 +6629,7 @@ function FamBlock({ famKey, query }) {
       accent: fam.c,
       cols: ["Designation", "Major \xD8", "Pitch \xB7 TPI", "Tap ~75%", "Clearance"],
       rows: list.map((t) => {
-        const tapMm = t.d - 0.75 * K * t.p;
+        const tapMm = NPT_TAP[t.n] != null ? NPT_TAP[t.n] * 25.4 : t.d - 0.75 * K * t.p;
         const allow = t.d <= 5 ? 0.2 : t.d <= 12 ? 0.4 : 0.6;
         const clrMm = t.d + allow;
         return [t.n, mmin2(t.d), `${tP(t.p)} \xB7 ${tTPI(t.p)}`, mmin2(tapMm), mmin2(clrMm)];
@@ -7151,8 +7159,8 @@ function BoilerProps({ units: units2 }) {
   const pa = Math.PI * (b / 2) * (b / 2);
   const paOut = isMM ? pa / 100 : pa;
   const totPA = paOut * nc;
-  const grate = totPA / 8;
-  const heat = grate * 60;
+  const grate = totPA * 8;
+  const heat = grate * 25;
   const fmt = (v) => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
   return /* @__PURE__ */ React.createElement(
     Panel,
@@ -7164,10 +7172,10 @@ function BoilerProps({ units: units2 }) {
     /* @__PURE__ */ React.createElement(Grid, { min: 150 }, /* @__PURE__ */ React.createElement(Field, { label: "Cylinder bore", hint: isMM ? "mm" : "\u2033" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.orange, value: bore, onChange: setBore, step: isMM ? "1" : "0.05" })), /* @__PURE__ */ React.createElement(Field, { label: "Stroke", hint: isMM ? "mm" : "\u2033" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.orange, value: stroke, onChange: setStroke, step: isMM ? "1" : "0.05" })), /* @__PURE__ */ React.createElement(Field, { label: "RPM (running)" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.orange, value: rpm, onChange: setRpm, step: "50" })), /* @__PURE__ */ React.createElement(Field, { label: "No. of cylinders" }, /* @__PURE__ */ React.createElement(NumIn, { accent: S.orange, value: cyl, onChange: setCyl, step: "1" }))),
     /* @__PURE__ */ React.createElement("div", { style: { background: S.inset, borderRadius: 10, padding: "4px 0", marginTop: 12 } }, /* @__PURE__ */ React.createElement(Table, { accent: S.orange, cols: ["quantity", "rule of thumb", "starting value"], rows: [
       ["Total piston area", "\u2014", `${fmt(totPA)} ${aU}`],
-      ["Grate area", "\u2248 piston area \xF7 8", `${fmt(grate)} ${aU}`],
-      ["Heating surface", "\u2248 grate \xD7 ~60", `${fmt(heat)} ${aU}`]
+      ["Grate area", "\u2248 piston area \xD7 8", `${fmt(grate)} ${aU}`],
+      ["Heating surface", "\u2248 grate \xD7 20\u201330", `${fmt(heat)} ${aU}`]
     ] })),
-    /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "These are ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "rules of thumb from model-engineering practice, not physical laws."), " A real boiler is sized by a boilermaker to the engine's actual steam appetite, fuel, and draughting. Use them only as a sanity-check starting point, then refine."),
+    /* @__PURE__ */ React.createElement(Note, { tone: "warn" }, "These are ", /* @__PURE__ */ React.createElement("strong", { style: { color: S.ink } }, "rules of thumb from model-engineering practice, not physical laws."), " A real boiler is sized by a boilermaker to the engine's actual steam appetite, fuel, and draughting. Use them only as a sanity-check starting point, then refine. For scale: full-size locomotives carry about 6\u201310\xD7 their total piston area as grate, and Greenly\u2019s 10\xBC\u2033-gauge tank (2 \xD7 2\u2033 bore) had 80 sq in of grate and 1740 sq in of heating surface \u2014 about 13\xD7 and 22\xD7. Full-size heating surface is 50\u201380\xD7 grate; models can\u2019t scale the tubes down, so they run nearer 20\u201330\xD7."),
     /* @__PURE__ */ React.createElement(Note, null, "Why the boiler is the hard part: heat ", /* @__PURE__ */ React.createElement("em", null, "loss"), " tracks surface area (1/N\xB2) while steam ", /* @__PURE__ */ React.createElement("em", null, "generation"), " tracks volume (1/N\xB3). Shrink a boiler and it loses heat disproportionately fast and makes proportionally less steam \u2014 so scale boilers need relatively ", /* @__PURE__ */ React.createElement("em", null, "more"), " heating surface and often higher working pressure than the full-size logic would suggest. You cannot simply scale the prototype's barrel down.")
   );
 }
@@ -7475,7 +7483,7 @@ const SEARCH_INDEX = [
   ["Jeweler's saw / piercing saw", "saw", "jssaw", "jewelers piercing saw blade 2/0 4/0 8/0 sizes fret"],
   ["Band speed & feed", "saw", "speed", "band speed sfm fpm feet per minute m/min chip reading"],
   ["Bolt circle / bolt pattern", "math", "bolt", "bolt circle pcd pitch circle hole coordinates straight line pattern"],
-  ["Dividing head", "math", "divide", "indexing plate holes 40:1 index divisions rotary table"],
+  ["Dividing head", "math", "divide", "indexing plate holes 40:1 index divisions rotary table direct indexing change gear detent graduate dial"],
   ["Hex / polygon", "math", "poly", "hexagon across flats across corners polygon sides octagon square"],
   ["Right triangle", "math", "tri", "trig trigonometry hypotenuse angle sine cosine tangent"],
   ["Gear ratio & torque", "math", "gear", "gear ratio torque mechanical advantage teeth pitch diameter module dp diametral wheel speed mph"],
@@ -7507,6 +7515,10 @@ const SEARCH_INDEX = [
   ["Car model scales", "scale", "car", "diecast rc car scale"],
   ["Aircraft model scales", "scale", "air", "plane aircraft kit scale"],
   ["Boat model scales", "scale", "boat", "ship boat rc sailing scale"],
+  ["Scale speed (Froude)", "scale", "speed", "froude scale speed model locomotive wheel rpm realistic", "Scale Speed"],
+  ["Boiler proportions", "scale", "boiler", "model boiler grate area heating surface piston locomotive", "Boiler Proportions"],
+  ["Cylinder power / steam rate", "scale", "power", "steam engine cylinder power horsepower watts steam consumption indicated", "Cylinder Power / Steam Rate"],
+  ["Scale fasteners & thread up-size", "scale", "fast", "scale bolt nut rivet fastener thread size model", "Fastener & Thread Up-size"],
   ["Thread concordance \u2014 identify a thread", "threads", "all", "identify unknown thread finder pitch gauge tpi 55 60 47.5 match"],
   ["Unified threads (UNC / UNF)", "threads", "un", "unc unf unified american"],
   ["ISO metric threads", "threads", "metric", "metric m3 m4 m6 coarse fine"],
@@ -7555,7 +7567,7 @@ const SUB_LABEL = {
   saw: { select: "Band Saw", jssaw: "Jeweler's Saw", speed: "Speeds & Feeds" },
   math: { bolt: "Bolt Pattern", divide: "Dividing Head", poly: "Hex / Poly", tri: "Right Triangle", gear: "Gear Ratio", screwcut: "Change Gears", taper: "Taper", fits: "Fits & Tol.", knurl: "Knurling", finish: "Surface Finish", hardness: "Hardness", weight: "Bar Weight", gauge: "Wire / Sheet" },
   layout: { plate: "Surface Plate", sine: "Sine & Gauge Blocks", stack: "Gauge Stack" },
-  scale: { conv: "Convert", car: "Cars", air: "Aircraft", boat: "Boats" },
+  scale: { conv: "Convert", car: "Cars", air: "Aircraft", boat: "Boats", speed: "Speed", boiler: "Boiler", power: "Power", fast: "Fasteners" },
   ref: { inserts: "Inserts", hss: "Tool Styles", drillpt: "Drill Sharpening", mic: "Micrometer", files: "Files", prints: "Print Symbols", loctite: "Loctite", methreads: "Model Threads", solder: "Silver Solder", steam: "Steam", hardness: "Hardness", heat: "Heat Treat", grind: "Grinding", tapers: "Tapers & Collets" }
 };
 function normS(s) {
@@ -7730,7 +7742,7 @@ function App() {
     borderRadius: 20,
     padding: "1px 8px",
     letterSpacing: "0.06em"
-  } }, "v4.47")), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: F.mono, fontSize: "0.64rem", color: S.mut, letterSpacing: "0.05em", marginTop: 1 } }, "speeds \xB7 feeds \xB7 shop reference"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement(
+  } }, "v4.49")), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: F.mono, fontSize: "0.64rem", color: S.mut, letterSpacing: "0.05em", marginTop: 1 } }, "speeds \xB7 feeds \xB7 shop reference"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement(
     Seg,
     {
       value: units2,
